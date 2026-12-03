@@ -1,0 +1,33 @@
+-- PlayZone 1.0 -> 1.1. Run once on a backed-up existing v1.0 database.
+-- Do not run on a fresh v1.1 schema. Pause website traffic during upgrade.
+begin;
+select public.lock_arena();
+lock table public.bookings in access exclusive mode;
+-- PostgreSQL DROP EXPRESSION retains the stored rate in each existing row.
+alter table public.bookings alter column hourly_rate drop expression;
+alter table public.bookings alter column hourly_rate set not null;
+alter table public.bookings add constraint bookings_hourly_rate_check check(hourly_rate>0);
+alter table public.bookings drop constraint bookings_joysticks_check;
+alter table public.bookings add constraint bookings_joysticks_check check(joysticks in(1,2,3,4));
+-- Capture the server-controlled rate once, without repricing earlier bookings.
+create function public.set_booking_rate() returns trigger language plpgsql set search_path=public,pg_temp as $$
+begin
+  if tg_op='INSERT' then
+    new.hourly_rate := case new.joysticks when 1 then 500 when 2 then 600 when 3 then 700 when 4 then 800 end;
+  elsif new.joysticks is distinct from old.joysticks or new.hourly_rate is distinct from old.hourly_rate then
+    raise exception 'BOOKING_RATE_IMMUTABLE';
+  end if;
+  return new;
+end $$;
+create trigger bookings_set_rate before insert or update of joysticks,hourly_rate on public.bookings for each row execute function public.set_booking_rate();
+revoke all on function public.set_booking_rate() from public, anon, authenticated;
+grant execute on function public.set_booking_rate() to service_role;
+
+create or replace function public.reserve_booking(p_date date,p_time time,p_duration integer,p_joysticks integer,p_name text,p_phone text,p_token_hash text) returns jsonb language plpgsql set search_path=public,pg_temp as $$ declare s1 timestamptz;e1 timestamptz;c smallint;b public.bookings%rowtype; begin perform public.lock_arena(); if p_joysticks is null or p_joysticks not in(1,2,3,4) or p_name is null or length(trim(p_name)) not between 2 and 100 or p_phone is null or p_phone !~ '^[+0-9 ()-]{7,20}$' or length(regexp_replace(p_phone,'[^0-9]','','g'))<7 or p_token_hash is null or p_token_hash !~ '^[a-f0-9]{64}$' then raise exception 'INVALID_CUSTOMER'; end if; select * into b from public.bookings where token_hash=p_token_hash; if found then return jsonb_build_object('reference',b.reference,'console','PS5 '||b.console_id,'start_at',b.start_at,'end_at',b.end_at,'joysticks',b.joysticks,'status',b.status,'estimate',round(b.hourly_rate*extract(epoch from (b.end_at-b.start_at))/3600,2)); end if; select s,e into s1,e1 from public.slot_bounds(p_date,p_time,p_duration); select x into c from public.free_consoles(s1,e1) x limit 1; if c is null then raise exception 'TIME_UNAVAILABLE'; end if; insert into public.bookings(console_id,source,customer_name,phone,start_at,end_at,joysticks,token_hash) values(c,'online',trim(p_name),trim(p_phone),s1,e1,p_joysticks,p_token_hash) returning * into b; return jsonb_build_object('reference',b.reference,'console','PS5 '||b.console_id,'start_at',b.start_at,'end_at',b.end_at,'joysticks',b.joysticks,'status',b.status,'estimate',round(b.hourly_rate*p_duration/60,2)); exception when exclusion_violation or unique_violation then raise exception 'TIME_UNAVAILABLE'; end $$;
+create or replace function public.start_walkin(p_console integer,p_joysticks integer,p_name text,p_local_start timestamp) returns uuid language plpgsql set search_path=public,pg_temp as $$ declare s timestamptz; cutoff timestamptz; zone text; b uuid; sid uuid; begin perform public.lock_arena(); if p_console is null or p_console not in(1,2) or p_joysticks is null or p_joysticks not in(1,2,3,4) or length(coalesce(p_name,''))>100 then raise exception 'INVALID_WALKIN'; end if; select timezone into zone from public.cafe_settings where id=1; s:=coalesce(p_local_start at time zone zone,clock_timestamp()); if s>clock_timestamp() or s<clock_timestamp()-interval '24 hours' or (p_local_start is not null and (s at time zone zone)<>p_local_start) then raise exception 'INVALID_START'; end if; if exists(select 1 from public.gaming_sessions where console_id=p_console and (ended_at is null or ended_at>s)) then raise exception 'TIME_UNAVAILABLE'; end if; if exists(select 1 from public.bookings where console_id=p_console and status='reserved' and end_at>s and start_at<=clock_timestamp()) then raise exception 'TIME_UNAVAILABLE'; end if; select min(start_at) into cutoff from public.bookings where console_id=p_console and status='reserved' and start_at>clock_timestamp(); insert into public.bookings(console_id,source,customer_name,start_at,end_at,joysticks,status) values(p_console,'walk_in',nullif(trim(p_name),''),s,cutoff,p_joysticks,'active') returning id into b; insert into public.gaming_sessions(booking_id,console_id,started_at) values(b,p_console,s) returning id into sid; return sid; end $$;
+create or replace function public.revenue_report() returns jsonb language sql set search_path=public,pg_temp as $$ with cfg as (select timezone z from public.cafe_settings where id=1), bounds as (select z,date_trunc('day',now() at time zone z) at time zone z d,date_trunc('week',now() at time zone z) at time zone z w,date_trunc('month',now() at time zone z) at time zone z m from cfg) select jsonb_build_object('today',coalesce(sum(p.amount) filter(where p.status='paid' and p.paid_at>=d),0),'week',coalesce(sum(p.amount) filter(where p.status='paid' and p.paid_at>=w),0),'month',coalesce(sum(p.amount) filter(where p.status='paid' and p.paid_at>=m),0),'one',coalesce(sum(p.amount) filter(where p.status='paid' and b.joysticks=1),0),'two',coalesce(sum(p.amount) filter(where p.status='paid' and b.joysticks=2),0),'three',coalesce(sum(p.amount) filter(where p.status='paid' and b.joysticks=3),0),'four',coalesce(sum(p.amount) filter(where p.status='paid' and b.joysticks=4),0),'unpaid',coalesce(sum(p.amount) filter(where p.status='unpaid'),0),'completed',count(*)) from public.payments p join public.gaming_sessions s on s.id=p.session_id join public.bookings b on b.id=s.booking_id cross join bounds $$;
+-- CREATE OR REPLACE keeps existing privileges; explicitly reassert them as a precaution.
+revoke all on function public.reserve_booking(date,time,integer,integer,text,text,text), public.start_walkin(integer,integer,text,timestamp), public.revenue_report() from public, anon, authenticated;
+grant execute on function public.reserve_booking(date,time,integer,integer,text,text,text), public.start_walkin(integer,integer,text,timestamp), public.revenue_report() to service_role;
+update public.availability_revision set version=version+1 where id=1;
+commit;

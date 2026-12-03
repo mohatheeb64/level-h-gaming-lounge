@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 800" role="img" aria-label="Stylized dark gaming controller with magenta and electric blue lighting">
+<defs>
+ <linearGradient id="shell" x1=".12" y1="0" x2=".86" y2="1"><stop stop-color="#35384c"/><stop offset=".30" stop-color="#191c2b"/><stop offset=".65" stop-color="#101321"/><stop offset="1" stop-color="#05070e"/></linearGradient>
+ <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#434454"/><stop offset=".46" stop-color="#11121c"/><stop offset="1" stop-color="#282b46"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#fb70f0"/><stop offset=".5" stop-color="#8975ff"/><stop offset="1" stop-color="#32c7ff"/></linearGradient>
+ <linearGradient id="touch" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#535464"/><stop offset="1" stop-color="#212432"/></linearGradient>
+ <radialGradient id="stick"><stop stop-color="#585a70"/><stop offset=".82" stop-color="#303242"/><stop offset="1" stop-color="#10121d"/></radialGradient>
+ <radialGradient id="halo"><stop stop-color="#4169ff" stop-opacity=".45"/><stop offset="1" stop-color="#4169ff" stop-opacity="0"/></radialGradient>
+ <pattern id="micro" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".55" fill="#b8bed7" opacity=".23"/></pattern>
+ <filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="glow"><feGaussianBlur stdDeviation="5"/></filter>
+ <g id="analog"><circle r="41" fill="#080a13" stroke="#64677e" stroke-width="2"/><circle r="31" fill="url(#stick)" stroke="#8a8b9d" stroke-width="2"/><circle r="27" fill="url(#micro)"/><circle r="24" fill="none" stroke="#202331" stroke-width="1.5"/></g>
+ <g id="button"><circle r="14.5" fill="#168bfa" stroke="#fff" stroke-opacity=".5"/><circle r="11" fill="#42b9ff" opacity=".65"/></g>
+</defs>
+<ellipse cx="420" cy="405" rx="390" ry="355" fill="url(#halo)"/>
+<g fill="none" stroke="#7c86ff" opacity=".25"><circle cx="420" cy="395" r="300" stroke-dasharray="2 12"/><circle cx="420" cy="395" r="270"/><circle cx="420" cy="395" r="324" stroke-dasharray="125 18 50 40"/><path d="M30 395h90m600 0h90M420 30v67m0 600v70" stroke-width="1.5"/></g>
+<ellipse cx="434" cy="618" rx="295" ry="49" fill="#080811" opacity=".7" filter="url(#blur)"/>
+<g transform="translate(420 398) rotate(-12) translate(-420 -398)">
+ <path d="M200 250Q239 194 309 210L532 210Q601 194 642 250L684 335Q723 426 730 515Q735 576 698 592Q660 611 626 562L553 453Q530 427 493 428H347Q310 427 287 453L214 562Q180 611 142 592Q105 576 110 515Q117 426 156 335Z" fill="#0b0b18" stroke="#37334d" stroke-width="8" transform="translate(0 11)"/>
+ <path d="M200 250Q239 194 309 210L532 210Q601 194 642 250L684 335Q723 426 730 515Q735 576 698 592Q660 611 626 562L553 453Q530 427 493 428H347Q310 427 287 453L214 562Q180 611 142 592Q105 576 110 515Q117 426 156 335Z" fill="url(#shell)" stroke="url(#edge)" stroke-width="5"/>
+ <path d="M312 217Q420 199 528 217L550 299Q560 335 545 374L530 421Q513 428 493 428H347Q327 428 310 421L295 374Q280 335 290 299Z" fill="url(#dark)"/>
+ <path d="M310 223L290 297M530 223L550 297" stroke="url(#edge)" stroke-width="10" filter="url(#glow)"/>
+ <path d="M311 223L291 297M529 223L549 297" stroke="url(#edge)" stroke-width="3"/>
+ <path d="M335 226Q420 213 505 226L523 293Q525 307 510 310H330Q315 307 317 293Z" fill="url(#touch)" stroke="#737589" stroke-width="1.5"/>
+ <path d="M335 226Q420 213 505 226L523 293Q525 307 510 310H330Q315 307 317 293Z" fill="url(#micro)"/>
+ <use href="#analog" x="349" y="375"/><use href="#analog" x="491" y="375"/>
+ <g transform="translate(220 309)" fill="#d4d8e7" stroke="#ffffff" stroke-width="1"><path d="M-13-44H13L16-17 0-8-16-17Z"/><path d="M-13 44H13L16 17 0 8-16 17Z"/><path d="M-44-13V13L-17 16-8 0-17-16Z"/><path d="M44-13V13L17 16 8 0 17-16Z"/></g>
+ <g transform="translate(620 309)"><use href="#button" y="-32"/><use href="#button" x="32"/><use href="#button" y="32"/><use href="#button" x="-32"/><g fill="none" stroke="#071b47" stroke-width="2"><path d="m-6-28 6-10 6 10Z"/><circle cx="32" r="6"/><path d="m-5 27 10 10m0-10-10 10"/><rect x="-38" y="-6" width="12" height="12" rx="1"/></g></g>
+ <rect x="269" y="257" width="12" height="26" rx="6" fill="#434358" transform="rotate(10 275 270)"/><rect x="559" y="257" width="12" height="26" rx="6" fill="#434358" transform="rotate(-10 565 270)"/>
+ <g fill="#9597ad"><circle cx="400" cy="330" r="2"/><circle cx="410" cy="330" r="2"/><circle cx="420" cy="330" r="2"/><circle cx="430" cy="330" r="2"/><circle cx="440" cy="330" r="2"/><circle cx="405" cy="338" r="2"/><circle cx="415" cy="338" r="2"/><circle cx="425" cy="338" r="2"/><circle cx="435" cy="338" r="2"/></g>
+ <circle cx="420" cy="385" r="11" fill="#1a1c2a" stroke="#595b73"/><path d="m416 380 9 5-9 5Z" fill="#e3ddff"/><rect x="411" y="409" width="18" height="5" rx="2.5" fill="#8986a1"/>
+ <path d="M155 404Q140 488 152 550M685 404Q700 488 688 550" stroke="#eae5ff" stroke-opacity=".35" fill="none" stroke-width="3"/>
+</g>
+</svg>

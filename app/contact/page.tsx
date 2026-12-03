@@ -1,0 +1,6 @@
+import { publicData } from '@/lib/public-data';
+import { Shell, SectionHead } from '@/components/site';
+import { ContactForm } from '@/components/public-forms';
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Contact' };
+export default async function Contact() { const { settings: s, configured } = await publicData(); return <Shell settings={s}><section className="wrap section page-top"><SectionHead pageTitle eyebrow="GET IN TOUCH" title="Talk to Level H." description="Questions about your booking or gaming at the café? Send us a message."/><div className="split"><div className="panel form-panel"><h3>Contact details</h3><dl className="details"><dt>Phone</dt><dd>{s.phone ? <a href={`tel:${s.phone}`}>{s.phone}</a> : 'Not published yet'}</dd><dt>Location</dt><dd>{s.address || 'Not published yet'}</dd><dt>Opening hours</dt><dd>{s.open_time && s.close_time ? `Daily ${s.open_time.slice(0, 5)} – ${s.close_time.slice(0, 5)} (${s.timezone})` : 'Not published yet'}</dd></dl><div className="actions">{s.whatsapp && <a className="btn" href={`https://wa.me/${s.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>}{s.maps_url && <a className="btn secondary" href={s.maps_url} target="_blank" rel="noreferrer">Google Maps ↗</a>}</div></div><ContactForm enabled={configured}/></div></section></Shell>; }
