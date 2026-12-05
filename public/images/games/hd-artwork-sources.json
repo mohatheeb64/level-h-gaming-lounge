@@ -1,0 +1,38 @@
+[
+  {
+    "id": "fc27",
+    "url": "https://image.api.playstation.com/vulcan/ap/rnd/202607/2321/fa7db8b40ed671bce4046b335beb5a0ab327c33edbca8351.jpg",
+    "width": 3840,
+    "height": 2160
+  },
+  {
+    "id": "gta-vi",
+    "url": "https://image.api.playstation.com/vulcan/ap/rnd/202606/1818/4a35c9a8490c69fe89af0f52d4ac0249b230b4fdb12e8469.jpg",
+    "width": 3840,
+    "height": 2160
+  },
+  {
+    "id": "wwe-2k26",
+    "url": "https://image.api.playstation.com/vulcan/ap/rnd/202601/1209/a247b6822c435aa171ba98ff1855c36ceaf8ece5918094b5.jpg",
+    "width": 3840,
+    "height": 2160
+  },
+  {
+    "id": "mortal-kombat-1",
+    "url": "https://image.api.playstation.com/vulcan/ap/rnd/202305/1515/101ab6f4acb5f917fd61d9cc91de48f520d3986abf9bfe33.jpg",
+    "width": 3840,
+    "height": 2160
+  },
+  {
+    "id": "spider-man-2",
+    "url": "https://image.api.playstation.com/vulcan/ap/rnd/202306/1219/e66c4ae18c5d8e3986a24599b293162a6f5c9eba22968d2c.jpg",
+    "width": 3840,
+    "height": 2160
+  },
+  {
+    "id": "gran-turismo-7",
+    "url": "https://image.api.playstation.com/vulcan/ap/rnd/202511/0707/c0c7682cdba5bbfc1adacb65a149e44238b24ff6e00d4c88.jpg",
+    "width": 3840,
+    "height": 2160
+  }
+]

@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {estimate,JOYSTICK_OPTIONS,DURATION_OPTIONS,isPackagePlayers,isPackageDuration,ROOM_HOUR_PRICE} from '../lib/domain.ts';
+const source=(file:string)=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
+const sql=source('supabase/migrations/006_package_pricing.sql');
+test('new package selection and displayed room offer are limited to published prices',()=>{assert.deepEqual(JOYSTICK_OPTIONS,[1,2,4]);assert.deepEqual(DURATION_OPTIONS,[30,60]);assert.equal(isPackagePlayers(3),false);assert.equal(isPackageDuration(90),false);assert.equal(ROOM_HOUR_PRICE,1500);});
+test('all six effective SQL rates match the new frontend amounts and exact scheduled billing',()=>{for(const n of JOYSTICK_OPTIONS){const line=sql.match(new RegExp(`WHEN ${n} THEN CASE v_minutes WHEN 30 THEN (\\d+) WHEN 60 THEN (\\d+) END`));assert.ok(line);for(const m of DURATION_OPTIONS){const packagePrice=Number(line[m===30?1:2]);const rate=packagePrice*60/m;assert.equal(rate*m/60,estimate(m,n));assert.equal(rate*m/120,packagePrice/2);}}});
+test('new trigger calculates prices server-side, preserves stored rates and cannot be called by visitors',()=>{assert.match(sql,/v_minutes NOT IN \(30,60\)/);assert.match(sql,/NEW\.joysticks NOT IN \(1,2,4\)/);assert.match(sql,/NEW\.hourly_rate := v_price \* 60 \/ v_minutes/);assert.match(sql,/BOOKING_RATE_IMMUTABLE/);assert.match(sql,/REVOKE ALL ON FUNCTION public\.set_booking_rate\(\) FROM PUBLIC, anon, authenticated/);assert.doesNotMatch(sql,/UPDATE public\.bookings|UPDATE public\.payments|DELETE FROM|TRUNCATE/i);});
+test('both web and walk-in forms validate the same confirmed package choices',()=>{for(const name of ['lib/validation.ts','app/admin/actions.ts']){const s=source(name);assert.match(s,/refine\(isPackageDuration\)/);assert.match(s,/refine\(isPackagePlayers\)/);}assert.match(source('components/public-forms.tsx'),/estimate\(duration,\s*joysticks\)/);assert.match(source('components/admin-live.tsx'),/estimate\(duration,players\)/);});

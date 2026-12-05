@@ -8,3 +8,11 @@ node_modules/
 !.env.example
 *.tsbuildinfo
 next-env.d.ts
+
+# Local Netlify folder
+.netlify
+/dist/
+.vinext/
+.cloudflare/
+.dev.vars
+.dev.vars.*

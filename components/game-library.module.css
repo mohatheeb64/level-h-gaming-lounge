@@ -1,0 +1,38 @@
+.library {border-top:1px solid #262b39;scroll-margin-top:90px;}
+.heading {display:flex;justify-content:space-between;gap:28px;align-items:flex-end;margin:24px 0 32px;}
+.heading > a {flex-shrink:0;}
+.grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;list-style:none;margin:0;padding:0;}
+.card {min-width:0;overflow:hidden;border:1px solid #2c3445;border-radius:9px;background:#11151f;transition:transform .2s,border-color .2s;}
+.card:hover {transform:translateY(-4px);border-color:#65d0ff;}
+.art {position:relative;aspect-ratio:2/3;overflow:hidden;background:radial-gradient(ellipse at 75% 12%,#492747,transparent 62%),radial-gradient(ellipse at 12% 95%,#183d60,transparent 75%),#101621;}
+.art img {width:100%;height:100%;object-fit:cover;display:block;}
+.placeholder {height:100%;display:grid;place-items:center;color:#9bdaff;background:repeating-linear-gradient(135deg,transparent 0 30px,#ffffff06 31px 32px);}
+.placeholder svg {width:39%;height:auto;filter:drop-shadow(0 0 18px #65d0ff66);}
+.index,.platform {position:absolute;top:12px;font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.12em;color:#f3f6ff;background:#0b101cdb;padding:7px 10px;border:1px solid #ffffff26;border-radius:3px;}
+.index {left:12px;}.platform {right:12px;}
+.info {padding:14px;overflow-wrap:anywhere;}
+.genre {font:700 10px/1.4 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#82dcff;}
+.info h3 {font-size:clamp(1rem,1.35vw,1.25rem);margin:9px 0;color:#f5f5f8;}
+.info p,.note,.empty p {font-size:13px;color:#aeb0c1;margin:8px 0 0;}
+.note {margin-top:20px;}
+.empty {display:flex;align-items:center;gap:24px;padding:28px;border:1px solid #30384a;border-radius:9px;background:linear-gradient(115deg,#131f30,#151320 70%);}
+.empty h3 {font-size:1.45rem;margin:0;}.empty > a {margin-left:auto;flex-shrink:0;}.emptyIcon {color:#65d0ff;flex:none;}.emptyIcon svg {width:54px;height:42px;}
+@media(max-width:1150px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:700px){.heading{align-items:flex-start;flex-direction:column;gap:12px;}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}.info{padding:14px;}.empty{align-items:flex-start;flex-direction:column;gap:15px;padding:22px;}.empty > a{margin-left:0;}}
+@media(max-width:360px){.grid{grid-template-columns:1fr;}}
+@media(prefers-reduced-motion:reduce){.card{transition:none;}.card:hover{transform:none;}}
+
+/* Separate GTA VI offer — does not modify standard booking rates. */
+.special {border-color:#9257b5;background:linear-gradient(160deg,#20152e,#11151f 70%);}
+.specialBadge {position:absolute;top:10px;left:10px;right:auto;max-width:calc(100% - 20px);border:1px solid #f4a3ff80;border-radius:4px;background:#28143aeb;padding:6px 8px;color:#ffd1ff;font:700 9px/1.3 system-ui,sans-serif;letter-spacing:.11em;}
+.offer {border-top:1px solid #b96cda45;margin-top:12px;padding-top:12px;}
+.offerPrice {font-size:clamp(1.05rem,1.5vw,1.5rem);font-weight:800;line-height:1.25;color:#ffb2ed;letter-spacing:-.035em;}
+.offerPrice span {font-size:12px;letter-spacing:0;font-weight:500;color:#c5c7d4;white-space:nowrap;}
+.offer p {font-size:12px;line-height:1.55;}
+.offerLink {display:block;margin-top:12px;padding:9px 8px;border:1px solid #ad6ac5;border-radius:4px;color:#ffd1ff;text-decoration:none;text-align:center;font-size:12px;font-weight:700;line-height:1.4;}
+.offerLink:hover,.offerLink:focus-visible {background:#46275b;color:white;border-color:#ffd1ff;}
+
+/* Full square digital covers, without trimming publisher artwork. */
+.art {aspect-ratio:1/1;}
+.art img {object-fit:contain;object-position:center;}
+.specialBadge {top:auto;bottom:10px;}

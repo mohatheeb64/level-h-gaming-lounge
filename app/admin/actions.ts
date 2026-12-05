@@ -4,9 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { authClient, configured, requireAdmin, service } from '@/lib/supabase';
 import { uuid } from '@/lib/validation';
+import { isPackageDuration, isPackagePlayers } from '@/lib/domain';
 import { randomUUID } from 'node:crypto';
 const field = (f: FormData, k: string) => String(f.get(k) || '').trim();
-const errorMessages: Record<string, string> = { INVALID_START: 'The booking must be within its reserved time, or the walk-in start must be within the past 24 hours.', TIME_UNAVAILABLE: 'The console is already occupied or reserved for this period.', INVALID_SESSION: 'This session is not active.', INVALID_STATUS: 'Only reserved bookings can be cancelled.', INVALID_WALKIN: 'Check walk-in details.', INVALID_PAYMENT: 'Only completed sessions can be marked paid.' };
+const errorMessages: Record<string, string> = { INVALID_START: 'The booking must be within its reserved time, or the walk-in start must be within the past 24 hours.', TIME_UNAVAILABLE: 'The console is already occupied or reserved for this period.', INVALID_SESSION: 'This session is not active.', INVALID_STATUS: 'Only reservations that have not started can be cancelled.', INVALID_WALKIN: 'Choose 1, 2 or 4 players and a 30- or 60-minute package.', OUTSIDE_HOURS: 'The session would extend outside configured opening hours.', INVALID_PAYMENT: 'Only completed sessions can be marked paid.', INVALID_PACKAGE: 'Choose 1, 2 or 4 players and a 30- or 60-minute package.' };
 function fail(message: string): never { redirect('/admin?error=' + encodeURIComponent(message)); }
 function done(message: string): never { revalidatePath('/admin'); revalidatePath('/'); revalidatePath('/gallery'); revalidatePath('/contact'); revalidatePath('/book'); redirect('/admin?success=' + encodeURIComponent(message)); }
 export async function login(f: FormData) { if (!configured())
@@ -35,20 +36,27 @@ export async function mutate(f: FormData) {
     const db = service();
     const op = field(f, 'op');
     const id = field(f, 'id');
-    const idOps = ['start', 'end', 'cancel', 'paid', 'unpaid', 'read', 'gallery_delete'];
+    const idOps = ['end_early', 'cancel', 'paid', 'unpaid', 'read', 'gallery_delete'];
     if (idOps.includes(op) && !uuid.safeParse(id).success)
         fail('Invalid record.');
     if (op === 'walkin') {
-        const p = z.object({ console: z.coerce.number().refine(n => n === 1 || n === 2), joysticks: z.coerce.number().int().min(1).max(4), name: z.string().max(100), start: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)]) }).safeParse({ console: field(f, 'console'), joysticks: field(f, 'joysticks'), name: field(f, 'name'), start: field(f, 'start') });
+        const p = z.object({ console: z.coerce.number().refine(n => n === 1 || n === 2), joysticks: z.coerce.number().int().refine(isPackagePlayers), name: z.string().max(100), duration: z.coerce.number().int().refine(isPackageDuration) }).safeParse({ console: field(f, 'console'), joysticks: field(f, 'joysticks'), name: field(f, 'name'), duration: field(f, 'duration') });
         if (!p.success)
             fail('Check walk-in details.');
-        const { error } = await db.rpc('start_walkin', { p_console: p.data.console, p_joysticks: p.data.joysticks, p_name: p.data.name, p_local_start: p.data.start || null });
+        const { error } = await db.rpc('start_walkin', { p_console: p.data.console, p_joysticks: p.data.joysticks, p_name: p.data.name, p_duration: p.data.duration });
         if (error)
             fail(errorMessages[error.message] || 'Could not start walk-in.');
         done('Walk-in session started.');
     }
-    if (['start', 'end', 'cancel', 'paid', 'unpaid'].includes(op)) {
-        const fn: Record<string, string> = { start: 'start_booking', end: 'end_session', cancel: 'cancel_booking', paid: 'set_payment', unpaid: 'set_payment' };
+    if (op === 'end_early') {
+        const { data, error } = await db.rpc('end_session', { p_id: id });
+        if (error)
+            fail(errorMessages[error.message] || 'Could not end session. Verify the v1.7 database migration.');
+        const amount = Number(data);
+        done('Session completed. Final amount: LKR ' + amount.toFixed(2) + '. Check payments.');
+    }
+    if (['cancel', 'paid', 'unpaid'].includes(op)) {
+        const fn: Record<string, string> = { cancel: 'cancel_booking', paid: 'set_payment', unpaid: 'set_payment' };
         const args = op === 'paid' || op === 'unpaid' ? { p_id: id, p_paid: op === 'paid', p_actor: user.id } : { p_id: id };
         const { error } = await db.rpc(fn[op], args);
         if (error)
