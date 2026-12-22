@@ -16,9 +16,13 @@ export async function GET() {
         if (!admin) return reply({ error: 'Administrator access required' }, 403);
         // This uses the signed-in user's RLS-protected client, never a service key.
         const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-        const { data, error } = await db.from('gaming_sessions').select('id,console_id,ended_at').gte('ended_at', since).order('ended_at', { ascending: false }).limit(100);
+        const { data, error } = await db.from('gaming_sessions').select('id,console_id,ended_at,bookings(room_booking_id)').gte('ended_at', since).order('ended_at', { ascending: false }).limit(100);
         if (error) return reply({ error: 'Could not read completed sessions' }, 503);
-        return reply({ completions: data ?? [] });
+        const completions = (data ?? []).map(row => {
+            const booking = row.bookings as unknown as {room_booking_id: string | null} | null;
+            return { id: row.id, ended_at: row.ended_at, console_id: booking?.room_booking_id ? 0 : row.console_id };
+        });
+        return reply({ completions });
     } catch {
         return reply({ error: 'Session alerts temporarily unavailable' }, 503);
     }

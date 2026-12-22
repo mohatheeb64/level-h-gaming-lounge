@@ -1,7 +1,7 @@
 export type PaymentStatus = 'all' | 'paid' | 'unpaid' | 'missing';
 export type ReportRange = {from:string;to:string;status:PaymentStatus};
-export type ReportSession = {session_id:string;reference:string;customer_name:string|null;console_id:number;source:'online'|'walk_in';joysticks:number;hourly_rate:number;started_at:string;ended_at:string;seconds:number;total_due:number;amount:number|null;status:'paid'|'unpaid'|null;paid_at:string|null};
-export type ReportEvent = {event_id:string;session_id:string;reference:string;customer_name:string|null;console_id:number;source:'online'|'walk_in';joysticks:number;created_at:string;status:'paid'|'unpaid';amount:number;actor:string|null};
+export type ReportSession = {session_id:string;reference:string;customer_name:string|null;console_id:number;room?:boolean;source:'online'|'walk_in';joysticks:number;hourly_rate:number;started_at:string;ended_at:string;seconds:number;total_due:number;amount:number|null;status:'paid'|'unpaid'|null;paid_at:string|null};
+export type ReportEvent = {event_id:string;session_id:string;reference:string;customer_name:string|null;console_id:number;room?:boolean;source:'online'|'walk_in';joysticks:number;created_at:string;status:'paid'|'unpaid';amount:number;actor:string|null};
 export type ReportData = {timezone:string;generated_at:string;sessions:ReportSession[];events:ReportEvent[]};
 export type Query = Record<string,string|string[]|undefined>;
 export const dateLabel = (d:Date) => d.toISOString().slice(0,10);
@@ -36,7 +36,7 @@ export function summarize(data:ReportData) {
   return {cash,billed:billed/100,paid:paid/100,unpaid:unpaid/100,missing:missing/100,seconds,completed:data.sessions.length,
     daily:[...days.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([label,rows])=>({label,...eventTotals(rows)})),
     sources:[breakdown('Online',e=>e.source==='online'),breakdown('Walk-in',e=>e.source==='walk_in')],
-    consoles:[1,2].map(n=>breakdown(`PS5 ${n}`,e=>e.console_id===n)),joysticks:[1,2,3,4].map(n=>breakdown(`${n} joystick${n===1?'':'s'}`,e=>e.joysticks===n))};
+    consoles:[...[1,2].map(n=>breakdown(`PS5 ${n}`,e=>!e.room&&e.console_id===n)),breakdown("Entire room",e=>!!e.room)],joysticks:[...[1,2,3,4].map(n=>breakdown(`${n} joystick${n===1?'':'s'}`,e=>!e.room&&e.joysticks===n)),breakdown("Entire room",e=>!!e.room)]};
 }
 export function rangeParams(r:ReportRange) {return new URLSearchParams({from:r.from,to:r.to,status:r.status}).toString();}
 export function pageNumber(value:unknown,total:number,size=25){const n=typeof value==='string'&&/^\d+$/.test(value)?Number(value):1;return Math.max(1,Math.min(Math.max(1,Math.ceil(total/size)),Number.isFinite(n)?n:1));}

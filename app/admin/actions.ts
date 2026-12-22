@@ -7,7 +7,7 @@ import { uuid } from '@/lib/validation';
 import { isPackageDuration, isPackagePlayers } from '@/lib/domain';
 import { randomUUID } from 'node:crypto';
 const field = (f: FormData, k: string) => String(f.get(k) || '').trim();
-const errorMessages: Record<string, string> = { INVALID_START: 'The booking must be within its reserved time, or the walk-in start must be within the past 24 hours.', TIME_UNAVAILABLE: 'The console is already occupied or reserved for this period.', INVALID_SESSION: 'This session is not active.', INVALID_STATUS: 'Only reservations that have not started can be cancelled.', INVALID_WALKIN: 'Choose 1, 2 or 4 players and a 30- or 60-minute package.', OUTSIDE_HOURS: 'The session would extend outside configured opening hours.', INVALID_PAYMENT: 'Only completed sessions can be marked paid.', INVALID_PACKAGE: 'Choose 1, 2 or 4 players and a 30- or 60-minute package.' };
+const errorMessages: Record<string, string> = { TOURNAMENT_UNAVAILABLE:'Both PS5s are reserved for a tournament during that time.', STALE_EXTENSION:'The session was already changed. Review the new ending time before extending again.', EXTENSION_LIMIT:'The maximum session length is six hours.', CONTROLLERS_UNAVAILABLE: 'Not enough controllers are available for the full walk-in duration. Choose fewer players or a different duration.', CAFE_CLOSED: 'The café is closed during part or all of this walk-in session.', INVALID_START: 'The booking must be within its reserved time, or the walk-in start must be within the past 24 hours.', TIME_UNAVAILABLE: 'The console is already occupied or reserved for this period.', INVALID_SESSION: 'This session is not active.', INVALID_STATUS: 'Only reservations that have not started can be cancelled.', INVALID_WALKIN: 'Choose 1, 2 or 4 players and a 30-minute to 6-hour package in 30-minute steps.', OUTSIDE_HOURS: 'The session would extend outside configured opening hours.', INVALID_PAYMENT: 'Only completed sessions can be marked paid.', INVALID_PACKAGE: 'Choose 1, 2 or 4 players and a 30-minute to 6-hour package in 30-minute steps.' };
 function fail(message: string): never { redirect('/admin?error=' + encodeURIComponent(message)); }
 function done(message: string): never { revalidatePath('/admin'); revalidatePath('/'); revalidatePath('/gallery'); revalidatePath('/contact'); revalidatePath('/book'); redirect('/admin?success=' + encodeURIComponent(message)); }
 export async function login(f: FormData) { if (!configured())
@@ -36,7 +36,7 @@ export async function mutate(f: FormData) {
     const db = service();
     const op = field(f, 'op');
     const id = field(f, 'id');
-    const idOps = ['end_early', 'cancel', 'paid', 'unpaid', 'read', 'gallery_delete'];
+    const idOps = ['end_early', 'extend', 'cancel', 'paid', 'unpaid', 'read', 'gallery_delete'];
     if (idOps.includes(op) && !uuid.safeParse(id).success)
         fail('Invalid record.');
     if (op === 'walkin') {
@@ -47,6 +47,13 @@ export async function mutate(f: FormData) {
         if (error)
             fail(errorMessages[error.message] || 'Could not start walk-in.');
         done('Walk-in session started.');
+    }
+    if (op === 'extend') {
+        const end=field(f,'expected_end');
+        if(!end||!Number.isFinite(Date.parse(end)))fail('Invalid ending time. Refresh the dashboard.');
+        const {data,error}=await db.rpc('extend_session',{p_id:id,p_expected_end:end});
+        if(error)fail(errorMessages[error.message]||'Could not extend the session. Check availability and the v2.7 migration.');
+        done('Extended by 30 minutes. New full-session amount: LKR '+Number(data.total).toFixed(2));
     }
     if (op === 'end_early') {
         const { data, error } = await db.rpc('end_session', { p_id: id });

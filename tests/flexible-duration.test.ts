@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { estimate,estimateRoom,isRoomDuration,isPackageDuration,DURATION_OPTIONS,JOYSTICK_OPTIONS } from '../lib/domain.ts';
+const src=(p:string)=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const sql=src('supabase/migrations/008_flexible_duration_v2_4.sql');
+test('all 36 single PS5 prices use hourly blocks plus advertised half-hour price',()=>{
+ for(const [n,half,hour] of [[1,350,500],[2,450,700],[4,650,1000]] as const) for(const m of DURATION_OPTIONS){const expected=Math.floor(m/60)*hour+(m%60?half:0);assert.equal(estimate(m,n),expected);const effective=Number((expected*60/m).toFixed(8));assert.equal(Number((effective*m/60).toFixed(2)),expected);}
+});
+test('all 11 whole-room durations price linearly, including 90 minutes',()=>{for(const m of DURATION_OPTIONS.slice(1))assert.equal(estimateRoom(m),m*25);assert.equal(estimateRoom(90),2250);assert.equal(estimateRoom(360),9000);});
+test('duration bounds and invalid increments are rejected',()=>{for(const n of [NaN,Infinity,-30,0,15,45,61,361,390]){assert.equal(isPackageDuration(n),false);assert.equal(isRoomDuration(n),false);assert.throws(()=>estimate(n,2));assert.throws(()=>estimateRoom(n));}assert.equal(isPackageDuration(30),true);assert.equal(isRoomDuration(30),false);assert.throws(()=>estimateRoom(30));});
+test('migration includes precise rate, room constraint, both holds, RPC validation and no record deletion',()=>{assert.match(sql,/numeric\(16,8\)/);assert.match(sql,/BETWEEN 3600 AND 21600/);assert.match(sql,/p_duration NOT BETWEEN 60 AND 360 OR p_duration % 30 <> 0/);assert.match(sql,/VALUES\(v_id,v_id,1,'online'/);assert.match(sql,/VALUES\(v_id,2,'online'/);assert.match(sql,/floor\(v_minutes\/60\)\*500/);assert.match(sql,/BOOKING_RATE_IMMUTABLE/);assert.doesNotMatch(sql,/DELETE FROM|TRUNCATE|UPDATE public\.bookings/i);});
+test('both forms use a shared non-submit duration selector; selected duration drives API and pricing',()=>{const c=src('components/duration-selector.tsx');assert.match(c,/type="button"/);assert.doesNotMatch(c,/room\?\[60,90,120,180\]/);assert.match(c,/duration\+DURATION_STEP/);assert.match(src('components/public-forms.tsx'),/const duration = selectedDuration/);assert.match(src('components/public-forms.tsx'),/room \? estimateRoom\(duration\)/);assert.match(src('components/admin-live.tsx'),/name="duration" value=\{duration\}/);assert.match(src('lib/validation.ts'),/isRoomDuration\(v.duration\)/);for(const f of ['app/api/booking/route.ts','app/api/availability/route.ts'])assert.doesNotMatch(src(f),/duration !== 60/);});

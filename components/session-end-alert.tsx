@@ -127,6 +127,6 @@ export function SessionEndAlert() {
         </div>
         <p className="muted">Plays exactly three short beeps for a completion notification, even if both consoles finish together. Keep this dashboard open and your speakers on. Enable again after reloading.</p>
         {audioWarning && <p className="error" role="alert">{audioWarning}</p>}
-        {latest.length > 0 && <div className="notice" role="status"><strong>Session ended — {latest.map(x => `PS5 ${x.console_id}`).join(', ')}</strong><p>Session completed. Check Bookings &amp; payments.</p><button type="button" className="btn secondary small" onClick={() => setLatest([])}>Dismiss</button></div>}
+        {latest.length > 0 && <div className="notice" role="status"><strong>Session ended — {latest.map(x => x.console_id === 0 ? "Entire room" : `PS5 ${x.console_id}`).join(', ')}</strong><p>Session completed. Check Bookings &amp; payments.</p><button type="button" className="btn secondary small" onClick={() => setLatest([])}>Dismiss</button></div>}
     </div>;
 }

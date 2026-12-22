@@ -1,0 +1,11 @@
+import Link from 'next/link';
+import {publicData} from '@/lib/public-data';
+import {readPublicEvents,offerScopeLabel} from '@/lib/events-server';
+import {Shell,SectionHead} from '@/components/site';
+import {TournamentRegister} from '@/components/tournament-register';
+import {formatTime,money} from '@/lib/domain';
+export const dynamic='force-dynamic';
+export const metadata={title:'Tournaments & offers'};
+export default async function Events(){const [{settings},{tournaments,offers,available}]=await Promise.all([publicData(),readPublicEvents()]);const zone=settings.timezone;
+ return <Shell settings={settings}><section className="wrap section page-top"><SectionHead pageTitle eyebrow="LEVEL H / EVENTS" title="Tournaments & offers" description="Join a competition or use a promotional code on your next session."/>{!available?<p className="notice">Events and offers are temporarily unavailable.</p>:<><h2>Gaming tournaments</h2><div className="station-grid">{tournaments.map(t=><article key={t.id} className="panel form-panel"><span className="eyebrow">{t.game}</span><h3>{t.title}</h3><p>{t.description}</p><p>{formatTime(t.start_at,zone)} – {formatTime(t.end_at,zone)}</p><p>Capacity: {t.capacity} participants · {Number(t.entry_fee)?`${money(t.entry_fee)} entry`:'Free entry'}</p>{Date.parse(t.start_at)>Date.now()?<TournamentRegister id={t.id}/>:<p className="notice">Tournament in progress. Registration closed.</p>}</article>)}</div>{!tournaments.length&&<p className="muted">No upcoming tournaments. Check back soon.</p>}<h2>Promotional offers</h2><div className="station-grid">{offers.map(o=><article key={o.code} className="panel form-panel"><span className="eyebrow">{o.percent}% OFF</span><h3>{o.title}</h3><p>{o.description}</p><p>{offerScopeLabel(o.booking_scope)}</p><p>Code: <strong>{o.code}</strong></p><p>Valid for sessions entirely within {formatTime(o.start_at,zone)} – {formatTime(o.end_at,zone)}.</p><div className="actions compact">{o.booking_scope!=='room'&&<Link href="/book" className="btn secondary">Book single PS5</Link>}{o.booking_scope!=='single'&&<Link href="/book?room=1" className="btn secondary">Book entire room</Link>}</div></article>)}</div>{!offers.length&&<p className="muted">No promotional offers right now.</p>}</>}</section></Shell>;
+}

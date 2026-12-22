@@ -1,9 +1,13 @@
 import { z } from 'zod';
-import { isPackageDuration, isPackagePlayers } from './domain';
+import { normalizeBookingPhone } from './booking-phone';
+import { bookingAccessPattern } from './booking-access';
+import { isPackageDuration, isRoomDuration, isPackagePlayers } from './domain';
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-export const slotSchema = z.object({ date, time, duration: z.coerce.number().int().refine(isPackageDuration), joysticks: z.coerce.number().int().refine(isPackagePlayers) });
-export const bookingSchema = slotSchema.extend({ name: z.string().trim().min(2).max(100), phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/).refine(s => s.replace(/\D/g, '').length >= 7) });
+const baseSlotSchema = z.object({ date, time, promo: z.string().trim().toUpperCase().regex(/^(?:[A-Z0-9_-]{3,24})?$/).optional().default(''), room: z.boolean().optional().default(false), duration: z.coerce.number().int().refine(isPackageDuration), joysticks: z.coerce.number().int().refine(isPackagePlayers) });
+const validRoomDuration = (v: {room: boolean; duration: number}) => !v.room || isRoomDuration(v.duration);
+export const slotSchema = baseSlotSchema.refine(validRoomDuration, {path:["duration"], message:"Entire room: 1–6 hours in 30-minute steps."});
+export const bookingSchema = baseSlotSchema.extend({ expectedPromo: z.number().int().min(0).max(90).optional().default(0), name: z.string().trim().min(2).max(100), phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/).refine(s => normalizeBookingPhone(s) !== null) }).refine(validRoomDuration, {path:["duration"], message:"Entire room: 1–6 hours in 30-minute steps."});
 export const contactSchema = z.object({ name: z.string().trim().min(2).max(100), email: z.email().max(254), message: z.string().trim().min(10).max(2000) });
-export const tokenSchema = z.string().regex(/^[a-f0-9]{64}$/);
+export const tokenSchema = z.string().regex(bookingAccessPattern);
 export const uuid = z.uuid();

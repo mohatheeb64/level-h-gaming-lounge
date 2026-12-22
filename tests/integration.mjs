@@ -16,7 +16,7 @@ try{
    }
  }
  for(const joy of [0,3,5]){assert.ok((await db.rpc('reserve_booking',payload(token(),'10:00',30,joy))).error);assert.ok((await db.rpc('start_walkin',{p_console:1,p_joysticks:joy,p_name:prefix,p_duration:30})).error);}
- for(const minutes of [15,45,90]){assert.ok((await db.rpc('reserve_booking',payload(token(),'10:00',minutes,2))).error);assert.ok((await db.rpc('check_availability',{...slot,p_duration:minutes})).error);}
+ for(const minutes of [15,45,390]){assert.ok((await db.rpc('reserve_booking',payload(token(),'10:00',minutes,2))).error);assert.ok((await db.rpc('check_availability',{...slot,p_duration:minutes})).error);}
  console.log('PASS: six packages, immutable booking rate and invalid package rejection');
  const initial=await rpc('check_availability',slot);assert.equal(initial,2);
  const hashes=[token(),token(),token()];const races=await Promise.all(hashes.map(h=>db.rpc('reserve_booking',payload(h))));assert.equal(races.filter(x=>!x.error).length,2);assert.equal(races.filter(x=>x.error?.message.includes('TIME_UNAVAILABLE')).length,1);assert.equal(new Set(races.filter(x=>!x.error).map(x=>x.data.console)).size,2);assert.equal(await rpc('check_availability',slot),0);console.log('PASS: simultaneous requests reserve exactly two distinct consoles');

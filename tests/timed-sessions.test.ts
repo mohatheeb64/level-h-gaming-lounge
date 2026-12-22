@@ -20,6 +20,6 @@ test('manual walk-ins have a required duration and use shared availability; admi
  assert.match(sql,/e:=s\+make_interval\(mins=>p_duration\)/);
  assert.match(sql,/public.free_consoles\(s,e\)/);
  assert.match(src('app/admin/actions.ts'),/p_duration: p.data.duration/);
- assert.match(src('app/admin/page.tsx'),/<WalkinDuration\/>/);
+ assert.match(src('app/admin/page.tsx'),/<WalkinDuration consoleId=\{n\}\/>/);
  assert.doesNotMatch(src('app/admin/page.tsx'),/op="start"/);
 });

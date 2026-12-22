@@ -30,6 +30,6 @@ test('alert feed checks administrator access, is not cached, returns only comple
     assert.match(s, /auth\.getUser\(\)/);
     assert.match(s, /if \(!admin\).*403/);
     assert.match(s, /private, no-store/);
-    assert.match(s, /select\('id,console_id,ended_at'\)/);
+    assert.match(s, /select\('id,console_id,ended_at,bookings\(room_booking_id\)'\)/);
     assert.doesNotMatch(s, /service\(\)|SUPABASE_SERVICE_ROLE_KEY/);
 });
